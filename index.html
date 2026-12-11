@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Графік регулярних платежів</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="container header-inner">
+      <div>
+        <h1>Графік платежів</h1>
+        <p class="subtitle">Регулярні оплати, календар і контроль виконання</p>
+      </div>
+      <button type="button" class="btn btn-primary" id="addPaymentBtn">+ Додати платіж</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="month-nav" aria-label="Вибір місяця">
+      <button type="button" class="btn btn-icon" id="prevMonth" aria-label="Попередній місяць">&#8249;</button>
+      <h2 id="monthLabel" aria-live="polite"></h2>
+      <button type="button" class="btn btn-icon" id="nextMonth" aria-label="Наступний місяць">&#8250;</button>
+      <button type="button" class="btn btn-ghost" id="todayBtn">Сьогодні</button>
+    </section>
+
+    <section class="summary" aria-label="Підсумки за місяць">
+      <article class="card stat">
+        <span class="stat-label">Усього за місяць</span>
+        <strong class="stat-value" id="sumTotal">0</strong>
+        <span class="stat-hint" id="countTotal"></span>
+      </article>
+      <article class="card stat stat-paid">
+        <span class="stat-label">Оплачено</span>
+        <strong class="stat-value" id="sumPaid">0</strong>
+        <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
+      </article>
+      <article class="card stat stat-left">
+        <span class="stat-label">Залишилось сплатити</span>
+        <strong class="stat-value" id="sumLeft">0</strong>
+        <span class="stat-hint" id="countLeft"></span>
+      </article>
+      <article class="card stat stat-overdue">
+        <span class="stat-label">Прострочено</span>
+        <strong class="stat-value" id="sumOverdue">0</strong>
+        <span class="stat-hint" id="countOverdue"></span>
+      </article>
+    </section>
+
+    <div class="layout">
+      <section class="card calendar-card" aria-label="Календар платежів">
+        <div class="calendar-weekdays" aria-hidden="true">
+          <span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Нд</span>
+        </div>
+        <div class="calendar-grid" id="calendar"></div>
+        <p class="hint">Натисніть на день, щоб показати лише його платежі.</p>
+      </section>
+
+      <section class="card schedule-card" aria-labelledby="scheduleTitle">
+        <div class="card-head">
+          <h3 id="scheduleTitle">Платежі місяця</h3>
+          <div class="toolbar">
+            <label class="visually-hidden" for="categoryFilter">Категорія</label>
+            <select id="categoryFilter"></select>
+            <button type="button" class="btn btn-ghost btn-sm" id="exportCsv">Експорт CSV</button>
+          </div>
+        </div>
+        <div class="day-filter" id="dayFilter" hidden>
+          <span id="dayFilterLabel"></span>
+          <button type="button" class="link-btn" id="clearDay">Показати весь місяць</button>
+        </div>
+        <ul class="schedule-list" id="scheduleList"></ul>
+        <p class="empty" id="scheduleEmpty" hidden>У цьому періоді платежів немає.</p>
+      </section>
+    </div>
+
+    <section class="card" aria-labelledby="paymentsTitle">
+      <div class="card-head">
+        <h3 id="paymentsTitle">Регулярні платежі</h3>
+        <span class="muted" id="paymentsCount"></span>
+      </div>
+      <div class="table-wrap">
+        <table class="payments-table">
+          <thead>
+            <tr>
+              <th scope="col">Назва</th>
+              <th scope="col">Категорія</th>
+              <th scope="col">Періодичність</th>
+              <th scope="col" class="num">Сума</th>
+              <th scope="col">Наступний платіж</th>
+              <th scope="col"><span class="visually-hidden">Дії</span></th>
+            </tr>
+          </thead>
+          <tbody id="paymentsBody"></tbody>
+        </table>
+      </div>
+      <p class="empty" id="paymentsEmpty" hidden>Ще немає жодного платежу. Натисніть «Додати платіж».</p>
+    </section>
+  </main>
+
+  <dialog id="paymentDialog" aria-labelledby="dialogTitle">
+    <form id="paymentForm" method="dialog" novalidate>
+      <h3 id="dialogTitle">Новий платіж</h3>
+      <input type="hidden" name="id">
+
+      <label class="field">
+        <span>Назва</span>
+        <input type="text" name="name" maxlength="60" required placeholder="Напр., Оренда квартири">
+        <small class="error" data-for="name"></small>
+      </label>
+
+      <div class="field-row">
+        <label class="field">
+          <span>Сума, ₴</span>
+          <input type="number" name="amount" min="0.01" step="0.01" required inputmode="decimal" placeholder="0.00">
+          <small class="error" data-for="amount"></small>
+        </label>
+        <label class="field">
+          <span>Категорія</span>
+          <select name="category" id="categorySelect"></select>
+        </label>
+      </div>
+
+      <div class="field-row">
+        <label class="field">
+          <span>Періодичність</span>
+          <select name="freq" id="freqSelect"></select>
+        </label>
+        <label class="field">
+          <span id="startLabel">Перший платіж</span>
+          <input type="date" name="start" required>
+          <small class="error" data-for="start"></small>
+        </label>
+      </div>
+
+      <label class="field" id="endField">
+        <span>Останній платіж <em class="muted">(необов'язково)</em></span>
+        <input type="date" name="end">
+        <small class="error" data-for="end"></small>
+      </label>
+
+      <label class="field">
+        <span>Примітка <em class="muted">(необов'язково)</em></span>
+        <input type="text" name="note" maxlength="100" placeholder="Напр., рахунок IBAN, номер договору">
+      </label>
+
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="cancelDialog">Скасувати</button>
+        <button type="submit" class="btn btn-primary">Зберегти</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
