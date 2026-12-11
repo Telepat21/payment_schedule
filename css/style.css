@@ -77,6 +77,9 @@ h1, h2, h3 {
   position: absolute;
   width: 1px;
   height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
@@ -209,7 +212,7 @@ input:focus-visible,
 
 .summary {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
   margin-bottom: 24px;
 }
@@ -250,7 +253,14 @@ input:focus-visible,
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
   gap: 24px;
-  align-items: start;
+  align-items: stretch; /* обидві картки — однакової висоти */
+}
+
+/* Висоту рядка задає календар; список не розтягує картку, а прокручується всередині */
+.schedule-card {
+  display: flex;
+  flex-direction: column;
+  contain: size;
 }
 
 /* ---------- Calendar ---------- */
@@ -358,9 +368,12 @@ input[type="date"] {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: 560px;
+  flex: 1 1 0;
+  min-height: 0;
   overflow-y: auto;
+  padding-right: 4px;
 }
+.schedule-list > li { flex-shrink: 0; }
 
 .item {
   display: grid;
@@ -431,7 +444,9 @@ input[type="date"] {
 }
 
 /* ---------- Payments table ---------- */
-.table-wrap { overflow-x: auto; }
+/* position: relative — щоб прихований текст усередині таблиці (position: absolute)
+   обрізався разом із нею, а не розширював сторінку на телефоні */
+.table-wrap { position: relative; overflow-x: auto; }
 
 .payments-table {
   width: 100%;
@@ -465,6 +480,9 @@ dialog {
   border-radius: var(--radius);
   padding: 0;
   width: min(520px, 100% - 32px);
+  max-width: none;
+  max-height: calc(100% - 32px);
+  overflow-y: auto;
   background: var(--surface);
   color: var(--text);
   box-shadow: 0 20px 60px rgba(0, 0, 0, .25);
@@ -496,14 +514,17 @@ dialog::backdrop { background: rgba(15, 20, 35, .45); }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 960px) {
-  .summary { grid-template-columns: repeat(2, 1fr); }
-  .layout { grid-template-columns: 1fr; }
-  .schedule-list { max-height: none; }
+  .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .schedule-card { contain: none; }
+  .schedule-list { flex: none; overflow: visible; padding-right: 0; }
 }
 
 @media (max-width: 560px) {
-  .summary { grid-template-columns: 1fr 1fr; gap: 10px; }
-  .stat-value { font-size: 1.15rem; }
+  .summary { gap: 10px; }
+  .summary .card { padding: 14px; }
+  .stat-value { font-size: 1.1rem; overflow-wrap: anywhere; }
+  #paymentForm { padding: 18px; }
   .month-nav h2 { min-width: 0; flex: 1; font-size: 1.15rem; }
   .month-nav #todayBtn { margin-left: 0; }
   .day { min-height: 48px; padding: 4px; }
@@ -521,7 +542,8 @@ dialog::backdrop { background: rgba(15, 20, 35, .45); }
   .hint,
   .actions,
   .calendar-card { display: none; }
-  .layout { grid-template-columns: 1fr; }
+  .layout { grid-template-columns: minmax(0, 1fr); }
   .card { box-shadow: none; }
-  .schedule-list { max-height: none; overflow: visible; }
+  .schedule-card { contain: none; }
+  .schedule-list { flex: none; overflow: visible; }
 }
